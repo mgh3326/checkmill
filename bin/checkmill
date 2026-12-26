@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# checkmill <tool> [options...]
+# A shell dispatcher, so that `timeout` needs no Python and every tool replaces this process (exec): the
+# signals a caller sends reach the tool itself.
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+usage: checkmill <tool> [options...]
+
+tools:
+  parallel   run the checks listed in a file side by side
+  timeout    run one command under a time limit
+
+checkmill <tool> --help    help for one tool
+checkmill --version        print the version
+USAGE
+}
+
+# Follow symlinks by hand: `readlink -f` is missing on older macOS.
+self="${BASH_SOURCE[0]}"
+while [[ -L "$self" ]]; do
+    link="$(readlink "$self")"
+    case "$link" in
+        /*) self="$link" ;;
+        *) self="$(dirname "$self")/$link" ;;
+    esac
+done
+root="$(cd "$(dirname "$self")/.." && pwd)"
+python="${CHECKMILL_PYTHON:-python3}"
+
+case "${1:-}" in
+    parallel)
+        shift
+        exec "$python" "$root/libexec/parallel.py" "$@"
+        ;;
+    timeout)
+        shift
+        exec bash "$root/libexec/timeout.sh" "$@"
+        ;;
+    --version | -V)
+        printf 'checkmill %s\n' "$(cat "$root/VERSION")"
+        ;;
+    --help | -h | help)
+        usage
+        ;;
+    '')
+        usage >&2
+        exit 2
+        ;;
+    *)
+        printf 'checkmill: unknown tool: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

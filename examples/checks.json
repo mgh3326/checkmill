@@ -1,0 +1,10 @@
+{
+  "schema": "checkmill-parallel-v1",
+  "cwd": "..",
+  "deadline_s": 600,
+  "checks": [
+    {"name": "lint", "command": ["bash", "-c", "echo 'lint: 12 files, no findings'"]},
+    {"name": "unit-tests", "command": ["bash", "-c", "echo \"unit tests ($EXAMPLE_MODE): 42 passed\""], "env": {"EXAMPLE_MODE": "fast"}},
+    {"name": "slow-one", "command": ["bin/checkmill", "timeout", "60", "5", "--", "sleep", "1"]}
+  ]
+}
